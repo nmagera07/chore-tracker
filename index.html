@@ -1,0 +1,176 @@
+import React, { useState, useEffect } from 'react';
+import { Heart, Plus, Minus, RotateCcw } from 'lucide-react';
+
+export default function ChoreTracker() {
+  const [chores, setChores] = useState([
+    { name: 'Vacuuming', count: 0 },
+    { name: 'Dusting', count: 0 },
+    { name: 'Emptying Dishwasher', count: 0 },
+    { name: 'Laundry', count: 0 },
+    { name: 'Shoveling Driveway', count: 0 },
+    { name: 'Mowing Lawn', count: 0 }
+  ]);
+ 
+  const [loading, setLoading] = useState(true);
+
+  // Load data from storage on mount
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const result = await window.storage.get('chore-data');
+        if (result && result.value) {
+          setChores(JSON.parse(result.value));
+        }
+      } catch (error) {
+        console.log('No existing data found, starting fresh');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, []);
+
+  // Save data whenever chores change
+  const saveData = async (updatedChores) => {
+    try {
+      await window.storage.set('chore-data', JSON.stringify(updatedChores));
+    } catch (error) {
+      console.error('Error saving data:', error);
+    }
+  };
+
+  const totalForgotten = chores.reduce((sum, chore) => sum + chore.count, 0);
+
+  const getMessage = () => {
+    if (totalForgotten === 0) return "Wow! A perfect record... for now. 😇";
+    if (totalForgotten < 5) return "Not bad! But we're keeping count... 👀";
+    if (totalForgotten < 10) return "Houston, we have a problem. 🚨";
+    if (totalForgotten < 20) return "Is selective memory a superpower? 🤔";
+    if (totalForgotten < 30) return "The chore fairy is NOT real, honey. 🧚‍♀️";
+    return "At this point, it's almost impressive! 🏆";
+  };
+
+  const incrementChore = (index) => {
+    const updated = [...chores];
+    updated[index].count += 1;
+    setChores(updated);
+    saveData(updated);
+  };
+
+  const decrementChore = (index) => {
+    const updated = [...chores];
+    if (updated[index].count > 0) {
+      updated[index].count -= 1;
+      setChores(updated);
+      saveData(updated);
+    }
+  };
+
+  const resetAll = async () => {
+    const confirmed = window.confirm('Reset all counts to zero? (Fresh start!)');
+    if (confirmed) {
+      const reset = chores.map(chore => ({ ...chore, count: 0 }));
+      setChores(reset);
+      saveData(reset);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center">
+        <div className="text-2xl text-gray-600">Loading chore history...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-100 to-pink-100 p-8">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="bg-white rounded-3xl shadow-2xl p-8 mb-6">
+          <div className="flex items-center justify-center mb-4">
+            <Heart className="w-12 h-12 text-purple-600 mr-3" />
+            <h1 className="text-4xl font-bold text-gray-800">
+              The Chore Chronicle
+            </h1>
+          </div>
+          <p className="text-center text-gray-600 text-lg mb-6">
+            A Loving Record of Household Amnesia
+          </p>
+         
+          {/* Total Counter */}
+          <div className="bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl p-8 text-center">
+            <div className="text-white text-6xl font-bold mb-2">
+              {totalForgotten}
+            </div>
+            <div className="text-white text-xl font-semibold mb-3">
+              Chores Forgotten
+            </div>
+            <div className="text-white text-lg italic">
+              {getMessage()}
+            </div>
+          </div>
+        </div>
+
+        {/* Chore List */}
+        <div className="bg-white rounded-3xl shadow-2xl p-8">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-gray-800">The Details</h2>
+            <button
+              onClick={resetAll}
+              className="flex items-center gap-2 bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Reset All
+            </button>
+          </div>
+         
+          <div className="space-y-4">
+            {chores.map((chore, index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between bg-gray-50 rounded-xl p-4 hover:bg-gray-100 transition-colors"
+              >
+                <div className="flex-1">
+                  <div className="font-semibold text-gray-800 text-lg">
+                    {chore.name}
+                  </div>
+                </div>
+               
+                <div className="flex items-center gap-4">
+                  <button
+                    onClick={() => decrementChore(index)}
+                    className="bg-green-500 hover:bg-green-600 text-white rounded-full p-2 transition-colors"
+                    disabled={chore.count === 0}
+                  >
+                    <Minus className="w-5 h-5" />
+                  </button>
+                 
+                  <div className="w-16 text-center">
+                    <span className="text-3xl font-bold text-purple-600">
+                      {chore.count}
+                    </span>
+                  </div>
+                 
+                  <button
+                    onClick={() => incrementChore(index)}
+                    className="bg-red-500 hover:bg-red-600 text-white rounded-full p-2 transition-colors"
+                  >
+                    <Plus className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="text-center mt-8 text-gray-600">
+          <p className="text-sm">
+            Made with love (and a little bit of sass) 💜
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
